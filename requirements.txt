@@ -1,0 +1,5 @@
+﻿duckdb==1.4.1
+pandas==2.2.3
+pyarrow==21.0.0
+python-dotenv==1.2.1
+requests==2.32.5

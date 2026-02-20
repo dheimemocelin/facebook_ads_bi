@@ -1,0 +1,202 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin UsuÃ¡rios | Meta BI</title>
+  <style>
+    body { margin:0; font-family: Manrope, system-ui, sans-serif; background:#0b1220; color:#e6ecff; padding:18px; }
+    .wrap { max-width: 980px; margin: 0 auto; display:grid; gap:14px; }
+    .card { background:#111c33; border:1px solid #243657; border-radius:14px; padding:16px; }
+    h1, h2 { margin:0 0 10px; }
+    .muted { color:#9aa9c9; font-size:13px; }
+    .grid { display:grid; grid-template-columns: repeat(3, minmax(160px, 1fr)); gap:10px; }
+    .tabs-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; }
+    .tab-opt { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#cdd8f7; }
+    .tab-opt input { width:auto; height:auto; }
+    label { display:block; margin:8px 0 5px; color:#9aa9c9; font-size:12px; }
+    input, select { width:100%; height:38px; border-radius:10px; border:1px solid #243657; background:#0f1a31; color:#e6ecff; padding:0 10px; }
+    button { height:38px; border-radius:10px; border:1px solid #678bf7; background:#4f7cf7; color:#fff; font-weight:700; cursor:pointer; padding:0 12px; }
+    table { width:100%; border-collapse: collapse; }
+    th, td { border-bottom:1px solid #243657; padding:8px; font-size:13px; text-align:left; }
+    .row-actions { display:flex; gap:8px; align-items:center; }
+    .btn-out { background:transparent; border-color:#476093; color:#dbe5ff; }
+    .msg { min-height:16px; font-size:12px; margin-top:8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row-actions" style="justify-content:space-between;">
+        <div>
+          <h1>Painel Admin</h1>
+          <p class="muted">Cadastre usuÃ¡rios e force troca de senha no primeiro acesso.</p>
+        </div>
+        <div class="row-actions">
+          <button id="goDash" class="btn-out" type="button">Dashboard</button>
+          <button id="logout" class="btn-out" type="button">Sair</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Novo usuÃ¡rio</h2>
+      <form id="createForm">
+        <div class="grid">
+          <div>
+            <label for="newUsername">UsuÃ¡rio</label>
+            <input id="newUsername" required />
+          </div>
+          <div>
+            <label for="newPassword">Senha inicial</label>
+            <input id="newPassword" type="password" required minlength="6" />
+          </div>
+          <div>
+            <label for="newRole">Perfil</label>
+            <select id="newRole">
+              <option value="viewer">viewer</option>
+              <option value="admin">admin</option>
+            </select>
+          </div>
+        </div>
+        <label>Abas permitidas</label>
+        <div class="tabs-row" id="createTabs"></div>
+        <div style="margin-top:10px;">
+          <button type="submit">Criar usuÃ¡rio</button>
+        </div>
+        <div id="createMsg" class="msg"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>UsuÃ¡rios</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>UsuÃ¡rio</th>
+            <th>Perfil</th>
+            <th>Abas</th>
+            <th>Troca obrigatÃ³ria</th>
+            <th>Criado em</th>
+            <th>AÃ§Ãµes</th>
+          </tr>
+        </thead>
+        <tbody id="usersTbody"></tbody>
+      </table>
+      <div id="usersMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <script src="auth-config.js?v=20260220n"></script>
+  <script src="auth.js?v=20260220n"></script>
+  <script>
+    const usersTbody = document.getElementById("usersTbody");
+    const usersMsg = document.getElementById("usersMsg");
+    const createMsg = document.getElementById("createMsg");
+    const createTabs = document.getElementById("createTabs");
+    const allTabs = window.BIAuth?.allowedTabs || ["overview", "leads", "custos", "macro"];
+
+    function renderCreateTabs() {
+      createTabs.innerHTML = allTabs.map((t) => `
+        <label class="tab-opt">
+          <input type="checkbox" class="create-tab" value="${t}" ${t === "overview" ? "checked disabled" : "checked"} />
+          <span>${t}</span>
+        </label>
+      `).join("");
+    }
+
+    function refreshUsers() {
+      const users = window.BIAuth?.listUsers() || [];
+      usersTbody.innerHTML = users.map((u, idx) => `
+        <tr>
+          <td>${u.username}</td>
+          <td>${u.role}</td>
+          <td>
+            <div class="tabs-row">
+              ${allTabs.map((t) => `
+                <label class="tab-opt">
+                  <input type="checkbox" class="tab-edit" data-user="${u.username}" value="${t}" ${u.tabs?.includes(t) ? "checked" : ""} ${t === "overview" ? "disabled" : ""} ${u.role === "admin" ? "disabled" : ""} />
+                  <span>${t}</span>
+                </label>
+              `).join("")}
+              ${u.role !== "admin" ? `<button type="button" class="saveTabsBtn" data-user="${u.username}">Salvar abas</button>` : ""}
+            </div>
+          </td>
+          <td>${u.mustChangePassword ? "Sim" : "NÃ£o"}</td>
+          <td>${u.createdAt ? new Date(u.createdAt).toLocaleString("pt-BR") : "-"}</td>
+          <td>
+            <div class="row-actions">
+              <input id="resetPwd_${idx}" type="password" placeholder="Nova senha" minlength="6" />
+              <button type="button" data-user="${u.username}" data-idx="${idx}" class="resetBtn">Resetar</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+
+      document.querySelectorAll(".resetBtn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = btn.getAttribute("data-idx");
+          const username = btn.getAttribute("data-user");
+          const input = document.getElementById(`resetPwd_${idx}`);
+          const pwd = input?.value || "";
+          const out = window.BIAuth?.resetUserPassword(username, pwd);
+          if (!out?.ok) {
+            usersMsg.style.color = "#fecaca";
+            usersMsg.textContent = "Falha ao resetar senha (mÃ­nimo 6 caracteres).";
+            return;
+          }
+          usersMsg.style.color = "#86efac";
+          usersMsg.textContent = `Senha resetada para ${username}. Troca obrigatÃ³ria no prÃ³ximo login.`;
+          refreshUsers();
+        });
+      });
+
+      document.querySelectorAll(".saveTabsBtn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const username = btn.getAttribute("data-user");
+          const checked = [...document.querySelectorAll(`.tab-edit[data-user="${username}"]:checked`)].map((x) => x.value);
+          const out = window.BIAuth?.updateUserTabs(username, checked);
+          if (!out?.ok) {
+            usersMsg.style.color = "#fecaca";
+            usersMsg.textContent = `Falha ao salvar abas de ${username}.`;
+            return;
+          }
+          usersMsg.style.color = "#86efac";
+          usersMsg.textContent = `Abas de ${username} atualizadas.`;
+          refreshUsers();
+        });
+      });
+    }
+
+    document.getElementById("createForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const username = document.getElementById("newUsername").value;
+      const password = document.getElementById("newPassword").value;
+      const role = document.getElementById("newRole").value;
+      const tabs = [...document.querySelectorAll(".create-tab:checked")].map((x) => x.value);
+      const out = window.BIAuth?.addUser(username, password, role, tabs);
+      if (!out?.ok) {
+        createMsg.style.color = "#fecaca";
+        createMsg.textContent = "Falha ao criar usuÃ¡rio (verifique usuÃ¡rio Ãºnico e senha >= 6).";
+        return;
+      }
+      createMsg.style.color = "#86efac";
+      createMsg.textContent = "UsuÃ¡rio criado com sucesso. Troca de senha obrigatÃ³ria no primeiro acesso.";
+      e.target.reset();
+      refreshUsers();
+    });
+
+    document.getElementById("goDash").addEventListener("click", () => {
+      window.location.replace(window.BIAuth.indexUrl());
+    });
+    document.getElementById("logout").addEventListener("click", () => {
+      window.BIAuth.signOut();
+      window.location.replace(window.BIAuth.loginUrl());
+    });
+
+    renderCreateTabs();
+    refreshUsers();
+  </script>
+</body>
+</html>
+
