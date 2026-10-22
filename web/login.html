@@ -9,12 +9,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0b1220;
-      --card: #111c33;
-      --line: #243657;
-      --text: #e6ecff;
-      --muted: #9aa9c9;
-      --primary: #4f7cf7;
+      color-scheme: dark;
+      --bg: #0b0b0c;
+      --card: #141416;
+      --line: #2a2a2e;
+      --text: #eeeeef;
+      --muted: #a0a0a7;
+      --primary: #eeeeef;
     }
     * { box-sizing: border-box; }
     body {
@@ -23,7 +24,7 @@
       display: grid;
       place-items: center;
       font-family: Manrope, system-ui, sans-serif;
-      background: radial-gradient(circle at 20% 20%, #1a2d55, var(--bg) 55%);
+      background: var(--bg);
       color: var(--text);
       padding: 16px;
     }
@@ -32,8 +33,7 @@
       border: 1px solid var(--line);
       border-radius: 16px;
       background: var(--card);
-      padding: 22px;
-      box-shadow: 0 18px 45px rgba(2, 6, 23, .45);
+      padding: 32px;
     }
     h1 { margin: 0 0 8px; font-size: 24px; }
     p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
@@ -43,25 +43,24 @@
       height: 40px;
       border-radius: 10px;
       border: 1px solid var(--line);
-      background: #0f1a31;
+      background: var(--bg);
       color: var(--text);
       padding: 0 12px;
-      outline: none;
     }
     button {
       margin-top: 14px;
       width: 100%;
       height: 42px;
       border-radius: 10px;
-      border: 1px solid #678bf7;
-      background: linear-gradient(135deg, #4f7cf7, #3c67db);
-      color: #fff;
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: var(--bg);
       font-weight: 700;
       cursor: pointer;
     }
     .error {
       margin-top: 10px;
-      color: #fecaca;
+      color: #f49191;
       font-size: 12px;
       min-height: 16px;
     }
@@ -70,33 +69,39 @@
 <body>
   <main class="login-card">
     <h1>Meta BI</h1>
-    <p>Acesso protegido. Entre com usuario e senha.</p>
+    <p>Entre para acompanhar sua operação de mídia.</p>
     <form id="loginForm">
-      <label for="username">Usuario</label>
+      <label for="username">Usuário</label>
       <input id="username" autocomplete="username" required />
       <label for="password">Senha</label>
       <input id="password" type="password" autocomplete="current-password" required />
       <button type="submit">Entrar</button>
-      <div id="loginError" class="error"></div>
+      <div id="loginError" class="error" role="status"></div>
     </form>
   </main>
 
-  <script src="auth-config.js?v=20260220u"></script>
-  <script src="auth.js?v=20260220u"></script>
+  <script src="auth.js?v=20260908c"></script>
   <script>
     const form = document.getElementById("loginForm");
     const err = document.getElementById("loginError");
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      err.textContent = "";
       const user = document.getElementById("username").value;
       const pass = document.getElementById("password").value;
-      const out = window.BIAuth?.signIn(user, pass);
+      const button = form.querySelector("button");
+      button.disabled = true;
+      let out;
+      try { out = await window.BIAuth?.signIn(user, pass); }
+      catch { err.textContent = "Não foi possível conectar. Tente novamente."; return; }
+      finally { button.disabled = false; }
       if (!out?.ok) {
-        err.textContent = "Usuario ou senha invalidos.";
+        err.textContent = "Usuário ou senha inválidos.";
         return;
       }
       const params = new URLSearchParams(window.location.search);
-      const next = params.get("next") || window.BIAuth.indexUrl();
+      const requested = params.get("next");
+      const next = requested?.startsWith("/web/") && !requested.includes("\\") ? requested : window.BIAuth.indexUrl();
       window.location.replace(next);
     });
   </script>

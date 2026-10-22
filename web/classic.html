@@ -1,0 +1,493 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meta BI | Tráfego Pago</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=20260818b" />
+    <link rel="stylesheet" href="monthly-creatives.css?v=20261008" />
+    <link rel="stylesheet" href="workspace.css?v=20261022" />
+</head>
+<body data-theme="light" class="workspace-body legacy-body">
+  <main class="app-shell bi-v2 workspace">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 16v-4m4 4V8m4 8v-6"/></svg>
+        </div>
+        <div class="brand-copy"><div class="brand-title">Meta BI</div><span>Inteligência de mídia</span></div>
+      </div>
+
+      <nav class="menu" aria-label="Navegação principal">
+        <button class="tab-btn active" data-tab="overview" title="Visão Geral">
+          <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4Z"/><path d="M9 20v-6h6v6"/></svg><span>Visão Geral</span>
+        </button>
+        <button class="tab-btn" data-tab="campaigns" title="Campanhas">
+          <svg class="nav-icon" viewBox="0 0 24 24"><path d="m4 13 12-7v12L4 13Z"/><path d="M4 13v5m4-3 2 5"/></svg><span>Campanhas</span>
+        </button>
+        <button class="tab-btn" data-tab="adsets" title="Conjuntos de anúncios">
+          <svg class="nav-icon" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg><span>Conjuntos de anúncios</span>
+        </button>
+        <button class="tab-btn" data-tab="ads" title="Anúncios">
+          <svg class="nav-icon" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span>Anúncios</span>
+        </button>
+        <button class="tab-btn" data-tab="audiences" title="Públicos">
+          <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2"/><path d="M3 20a6 6 0 0 1 12 0m0-5a5 5 0 0 1 6 5"/></svg><span>Públicos</span>
+        </button>
+        <button class="tab-btn" data-tab="conversions" title="Conversões">
+          <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg><span>Conversões</span>
+        </button>
+        <button class="tab-btn" data-tab="reports" title="Relatórios">
+          <svg class="nav-icon" viewBox="0 0 24 24"><path d="M5 20V10m5 10V4m5 16v-7m5 7V7"/></svg><span>Relatórios</span>
+        </button>
+        <button class="tab-btn" data-tab="alerts" title="Alertas">
+          <svg class="nav-icon" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Alertas</span>
+        </button>
+        <button class="tab-btn" data-tab="settings" title="Configurações">
+          <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13.5v-3l2-1-2-3.5-2.2 1a8 8 0 0 0-2.6-1.5L14 3h-4l-.2 2.5A8 8 0 0 0 7.2 7L5 6 3 9.5l2 1v3l-2 1L5 18l2.2-1a8 8 0 0 0 2.6 1.5L10 21h4l.2-2.5a8 8 0 0 0 2.6-1.5l2.2 1 2-3.5Z"/></svg><span>Configurações</span>
+        </button>
+      </nav>
+
+      <footer class="sidebar-foot">
+        <div class="workspace-user"><span id="currentUserAvatar" class="user-avatar" aria-hidden="true">—</span><div><strong id="currentUserName">Carregando usuário</strong><span id="currentUserRole">Sessão autenticada</span></div></div>
+        <button id="sidebarCollapseBtn" type="button" class="sidebar-collapse-btn" aria-label="Recolher menu">
+          <svg class="nav-icon" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"/><path d="M20 4v16"/></svg><span>Recolher menu</span>
+        </button>
+      </footer>
+    </aside>
+    <div id="menuOverlay" class="menu-overlay" aria-hidden="true"></div>
+
+    <section class="content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggle" class="menu-toggle" type="button" aria-label="Abrir menu">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
+          </button>
+          <div class="topbar-quick-filters" aria-label="Filtros globais">
+            <div id="accountMulti" class="account-multi">
+              <button id="accountMultiTrigger" class="account-multi-trigger" type="button">Todas as contas</button>
+              <div id="accountMultiMenu" class="account-multi-menu hidden">
+                <label class="account-multi-row account-multi-row-all">
+                  <input id="accountAllCheckbox" type="checkbox" checked />
+                  <span>Todas as contas</span>
+                </label>
+                <div id="accountMultiList" class="account-multi-list"></div>
+              </div>
+            </div>
+            <select id="quickRangeFilter" aria-label="Período"></select>
+            <input id="quickStartDate" type="date" aria-label="Data inicial" />
+            <input id="quickEndDate" type="date" aria-label="Data final" />
+            <div id="windowLabel" class="window-badge hidden"></div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="pipelineStatusBadge" class="pipeline-status-badge pipeline-status-unknown">Status: ...</span>
+          <button id="fullscreenBtn" class="top-icon" type="button" aria-label="Tela cheia" title="Tela cheia">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M8 21H3v-5m13 5h5v-5"/></svg>
+          </button>
+          <button id="logoutBtn" class="top-icon" type="button" aria-label="Sair">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5m4-4 4-3-4-3m4 3H9"/></svg>
+          </button>
+          <button id="themeToggle" class="theme-toggle" type="button" aria-label="Alternar tema">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="hidden">
+        <select id="accountFilter"></select>
+        <select id="rangeFilter">
+          <option value="7" selected>Últimos 7 dias</option>
+          <option value="this_month">Este mês</option>
+          <option value="prev_month">Mês anterior</option>
+          <option value="30">Últimos 30 dias</option>
+          <option value="60">Últimos 60 dias</option>
+          <option value="all">Todo período</option>
+          <option value="custom">Personalizado</option>
+        </select>
+        <input id="startDate" type="date" />
+        <input id="endDate" type="date" />
+      </section>
+
+      <section id="kpiGrid" class="kpi-grid"></section>
+
+      <section class="tab-panel active" data-panel="overview" aria-label="Visão geral da mídia">
+        <div class="workspace-page-heading"><div><h1>Visão geral</h1><p>Acompanhe os resultados e identifique onde agir.</p></div><button class="btn-sm" type="button" data-open-tab="reports">Abrir relatório executivo</button></div>
+        <aside class="workspace-summary workspace-pane" aria-label="Resumo do período" tabindex="0">
+          <div id="overviewExecutiveSummary" class="overview-kpi-metrics"></div>
+        </aside>
+        <article class="workspace-center workspace-pane">
+          <div class="workspace-center-top"><nav class="workspace-view-switch" aria-label="Análise principal">
+            <button type="button" data-workspace-view="companies" aria-pressed="false" aria-controls="workspaceCompanies">Empresas</button>
+            <button type="button" data-workspace-view="funnel" aria-pressed="false" aria-controls="workspaceFunnel">Funil</button>
+            <button type="button" data-workspace-view="evolution" aria-pressed="true" aria-controls="workspaceEvolution">Evolução</button>
+            <button type="button" data-workspace-view="campaigns" aria-pressed="false" aria-controls="workspaceCampaigns">Campanhas</button>
+          </nav></div>
+          <section id="workspaceCompanies" class="workspace-view" data-workspace-panel="companies" hidden aria-label="Desempenho por empresa" tabindex="0">
+            <div class="workspace-view-head"><div><h2>Desempenho das empresas</h2><p>Compare volume e eficiência no período selecionado.</p></div><label>Ordenar por<select id="workspaceCompanyMetric"><option value="resultados">Resultados</option><option value="gastos">Investimento</option></select></label></div>
+            <div id="workspaceCompanyBars" class="workspace-company-bars"></div>
+            <p class="workspace-caption">Cada empresa é representada pela conta de anúncios. Barras na mesma escala, conforme a métrica selecionada.</p>
+          </section>
+          <section id="workspaceFunnel" class="workspace-view" data-workspace-panel="funnel" aria-label="Funil de mídia" tabindex="0" hidden>
+            <div class="workspace-view-head"><div><h2>Da exposição ao resultado</h2><p>As etapas que os dados de mídia permitem observar.</p></div><span class="workspace-key"><i></i>Volumes do período</span></div>
+            <div id="workspaceFunnelStages" class="workspace-funnel"></div>
+            <p class="workspace-caption">Larguras esquemáticas. As taxas comparam volumes agregados; não comprovam uma jornada individual. Leads e conversas são resultados paralelos.</p>
+          </section>
+          <section id="workspaceEvolution" class="workspace-view" data-workspace-panel="evolution" aria-label="Evolução diária" tabindex="0">
+            <div class="workspace-view-head"><div><h2>Investimento e resultados</h2><p>Distribuição diária no período selecionado.</p></div></div>
+            <div class="workspace-chart-wrap"><canvas id="overviewMainChart" class="overview-main-chart" role="img" aria-label="Evolução diária do investimento, leads e conversas"></canvas></div>
+            <p id="overviewMainEmpty" class="hidden muted-line">Sem dados no período selecionado.</p>
+            <div class="workspace-chart-legend"><span>Cinza: investimento</span><span>Branco: leads</span><span>Verde: conversas</span></div>
+            <details class="workspace-daily-details"><summary>Consultar valores por dia</summary><div id="workspaceDailyValues"></div></details>
+          </section>
+          <section id="workspaceCampaigns" class="workspace-view" data-workspace-panel="campaigns" aria-label="Campanhas em destaque" tabindex="0" hidden>
+            <div class="workspace-view-head"><div><h2>Desempenho das campanhas</h2><p id="overviewCampaignMeta">Principais campanhas do período.</p></div><button class="text-action" type="button" data-open-tab="campaigns">Ver todas</button></div>
+            <div class="table-wrap"><table class="perf-table entity-table"><thead><tr><th>Campanha</th><th class="right">Investimento</th><th class="right">Resultados</th><th class="right">Custo / resultado</th><th class="right">CTR</th><th>Sinal</th></tr></thead><tbody id="overviewCampaignTableBody"></tbody></table></div>
+          </section>
+        </article>
+        <aside class="workspace-attention workspace-pane" aria-label="Pontos de atenção" tabindex="0">
+          <div class="workspace-attention-head"><h2>O que merece atenção</h2><button class="text-action" type="button" data-open-tab="alerts">Ver todos</button></div>
+          <p class="workspace-caption">Sinais calculados a partir do período selecionado.</p>
+          <div id="overviewAlertList" class="attention-list"></div>
+          <div class="workspace-attention-foot"><strong>Leitura orientativa</strong><p>Compare objetivo, volume e histórico antes de alterar a estratégia.</p></div>
+        <section class="workspace-context workspace-pane" aria-label="Contexto dos resultados">
+          <div id="workspaceSecondaryMetrics" class="workspace-secondary"></div>
+          <div class="workspace-mix"><h2>Composição dos resultados</h2><div id="overviewMixBars"></div></div>
+          <div id="overviewHealthPanel" class="workspace-health" data-health="neutral">
+            <strong id="overviewHealthTitle">Carregando indicadores</strong>
+            <p id="overviewHealthCopy">Aguarde a leitura dos dados disponíveis.</p>
+          </div>
+          <p class="workspace-caption workspace-summary-foot">Resultados = leads + conversas.<br>Não representam vendas ou pessoas únicas.</p>
+        </section>        </aside>
+
+      </section>
+
+      <section class="tab-panel" data-panel="campaigns">
+        <div class="page-heading"><div><h1>Campanhas</h1><p>Performance, eficiência e distribuição do investimento por campanha.</p></div></div>
+        <article class="card">
+          <div class="card-head row">
+            <h2>Investimento vs Leads vs Conversas (Dia)</h2>
+            <div class="card-controls">
+              <select id="chartCampaignFilter"></select>
+              <select id="chartAdsetFilter">
+                <option>Todos os conjuntos</option>
+              </select>
+              <button id="exportPngBtn" class="btn-sm" type="button">PNG</button>
+              <button id="exportPdfBtn" class="btn-sm" type="button">PDF</button>
+            </div>
+          </div>
+          <p id="investmentTotalText" class="muted-line">Investimento total: R$ 0,00</p>
+          <div class="legend-inline">
+            <span><i class="dot dot-spend"></i>Investimento</span>
+            <span><i class="dot dot-leads"></i>Leads (Formulário)</span>
+            <span><i class="dot dot-msg"></i>Conversas iniciadas</span>
+          </div>
+          <canvas id="dailyComboChart" class="fullwidth-chart"></canvas>
+          <p id="dailyComboEmpty" class="hidden muted-line">Sem dados no período selecionado.</p>
+        </article>
+
+        <div class="overview-tables-grid mt-12">
+          <article class="card">
+            <div class="card-head row">
+              <div>
+                <h2>Campanhas - Performance (Gastos, Leads, Conversas, Custo por Resultado)</h2>
+              </div>
+              <div class="card-controls">
+                <button id="exportCsvBtn" class="btn-sm" type="button">CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="perf-table">
+                <thead>
+                  <tr>
+                    <th style="width:40%">Campanha</th>
+                    <th class="sortable-th right" data-sort="gastos" style="width:15%;text-align:right">Gastos <span class="sort-arrow">?</span></th>
+                    <th class="sortable-th right" data-sort="leads_form" style="width:15%;text-align:right">Leads (Form) <span class="sort-arrow">?</span></th>
+                    <th class="sortable-th right" data-sort="conversas_iniciadas" style="width:15%;text-align:right">Conversas <span class="sort-arrow">?</span></th>
+                    <th class="sortable-th right" data-sort="cpl" style="width:15%;text-align:right">Custo por Resultado <span class="sort-arrow">?</span></th>
+                  </tr>
+                </thead>
+                <tbody id="campaignPerfTableBody"></tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <span id="campaignPerfMeta" class="muted-line">-</span>
+            </div>
+            <p id="campaignPerfEmpty" class="hidden muted-line">Sem dados para os filtros selecionados.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head row">
+              <div>
+                <h2>Empresas - Investimento</h2>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="perf-table company-table">
+                <thead>
+                  <tr>
+                    <th style="width:8%">#</th>
+                    <th style="width:46%">Empresa</th>
+                    <th class="right" style="width:22%;text-align:right">Investimento</th>
+                    <th class="right" style="width:24%;text-align:right">Comp. mês ant.</th>
+                  </tr>
+                </thead>
+                <tbody id="companySpendTableBody"></tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <span id="companySpendMeta" class="muted-line">-</span>
+            </div>
+            <p id="companySpendEmpty" class="hidden muted-line">Sem empresas no período selecionado.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="tab-panel" data-panel="adsets">
+        <div class="page-heading"><div><h1>Conjuntos de anúncios</h1><p>Compare públicos, orçamento e eficiência no nível de conjunto.</p></div></div>
+        <article class="card entity-main-card">
+          <div class="card-head row"><div><h2>Desempenho dos conjuntos</h2><p id="adsetTableMeta" class="muted-line">-</p></div></div>
+          <div class="table-wrap"><table class="perf-table entity-table"><thead><tr><th>Conjunto</th><th class="right">Investimento</th><th class="right">Resultados</th><th class="right">Custo por resultado</th><th class="right">Alcance</th><th class="right">Frequência</th><th>Diagnóstico</th></tr></thead><tbody id="adsetTableBody"></tbody></table></div>
+          <p id="adsetTableEmpty" class="hidden muted-line">Sem conjuntos para os filtros selecionados.</p>
+        </article>
+      </section>
+
+      <section class="tab-panel" data-panel="ads">
+        <div class="page-heading"><div><h1>Anúncios</h1><p>Desempenho dos criativos e identificação rápida de vencedores.</p></div></div>
+        <article class="card entity-main-card">
+          <div class="card-head row"><div><h2>Biblioteca de performance</h2><p id="adsTableMeta" class="muted-line">-</p></div></div>
+          <div class="table-wrap macro-table-wrap"><table class="perf-table entity-table"><thead><tr><th>Imagem</th><th>Anúncio</th><th>Campanha</th><th>Conjunto</th><th class="right">Investimento</th><th class="right">Resultados</th><th class="right">Custo por resultado</th><th>Diagnóstico</th></tr></thead><tbody id="adsTableBody"></tbody></table></div>
+          <p id="adsTableEmpty" class="hidden muted-line">Sem anúncios para os filtros selecionados.</p>
+        </article>
+      </section>
+
+      <section class="tab-panel" data-panel="audiences">
+        <div class="page-heading"><div><h1>Públicos</h1><p>Leitura de investimento e eficiência por faixa etária.</p></div></div>
+        <div class="age-intel-grid">
+          <article class="card">
+            <div class="card-head row">
+              <div>
+                <h2>Resumo de desempenho por idade</h2>
+              </div>
+            </div>
+            <div id="ageInsightSummary" class="age-summary-grid"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head row">
+              <div>
+                <h2>Investimento por faixa etária</h2>
+              </div>
+            </div>
+            <div id="ageDistributionRows" class="age-bars"></div>
+          </article>
+        </div>
+
+        <article class="card mt-12">
+          <div class="card-head row">
+            <div>
+              <h2>Faixas etárias - gastos, alcance e eficiência</h2>
+            </div>
+            <div class="card-controls">
+              <label for="ageBucketFilter" class="muted-line">Faixa etária:</label>
+              <select id="ageBucketFilter">
+                <option value="all">Todas as faixas</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="perf-table">
+              <thead>
+                <tr>
+                  <th style="width:14%">Faixa</th>
+                  <th class="right" style="width:14%;text-align:right">Gastos</th>
+                  <th class="right" style="width:12%;text-align:right">% Investimento</th>
+                  <th class="right" style="width:14%;text-align:right">Impressões</th>
+                  <th class="right" style="width:14%;text-align:right">Alcance</th>
+                  <th class="right" style="width:12%;text-align:right">Cliques</th>
+                  <th class="right" style="width:10%;text-align:right">Frequência</th>
+                  <th class="right" style="width:14%;text-align:right">CPM</th>
+                </tr>
+              </thead>
+              <tbody id="agePerfTableBody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span id="agePerfMeta" class="muted-line">-</span>
+          </div>
+          <p id="agePerfEmpty" class="hidden muted-line">Sem dados de idade para os filtros selecionados.</p>
+        </article>
+
+        <article class="card mt-12">
+          <div class="card-head row">
+            <div>
+              <h2>Criativos com melhor performance por idade (Leads)</h2>
+            </div>
+          </div>
+          <div class="table-wrap macro-table-wrap">
+            <table class="perf-table macro-table">
+              <thead>
+                <tr>
+                  <th style="width:9%">Imagem</th>
+                  <th class="age-creative-sortable-th" data-age-sort="ad_name" style="width:24%">Criativo <span class="sort-arrow">↕</span></th>
+                  <th class="age-creative-sortable-th" data-age-sort="campaign_name" style="width:24%">Campanha <span class="sort-arrow">↕</span></th>
+                  <th class="age-creative-sortable-th right" data-age-sort="leads" style="width:8%;text-align:right">Leads <span class="sort-arrow">↓</span></th>
+                  <th class="age-creative-sortable-th right" data-age-sort="clicks" style="width:8%;text-align:right">Cliques <span class="sort-arrow">↕</span></th>
+                  <th class="age-creative-sortable-th right" data-age-sort="spend" style="width:11%;text-align:right">Gastos <span class="sort-arrow">↕</span></th>
+                  <th class="age-creative-sortable-th right" data-age-sort="cpl" style="width:8%;text-align:right">CPL <span class="sort-arrow">↕</span></th>
+                  <th class="age-creative-sortable-th right" data-age-sort="ctr" style="width:8%;text-align:right">CTR <span class="sort-arrow">↕</span></th>
+                </tr>
+              </thead>
+              <tbody id="ageCreativeTableBody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span id="ageCreativeMeta" class="muted-line">-</span>
+          </div>
+          <p id="ageCreativeEmpty" class="hidden muted-line">Sem criativos para a faixa etária selecionada.</p>
+        </article>
+      </section>
+
+      <section class="tab-panel" data-panel="conversions">
+        <div class="page-heading"><div><h1>Conversões</h1><p>Funil, qualidade e detalhamento dos leads capturados.</p></div></div>
+        <article class="card">
+          <div class="card-head row">
+            <h2>Funil de Conversão</h2>
+            <div class="card-controls">
+              <label for="funnelVisitorMetric" class="muted-line">Visitante por:</label>
+              <select id="funnelVisitorMetric">
+                <option value="impressions">Impressões</option>
+                <option value="reach">Alcance</option>
+                <option value="clicks">Cliques</option>
+              </select>
+            </div>
+          </div>
+          <div id="funnelStages" class="funnel-stages"></div>
+        </article>
+        <article class="card">
+            <div class="card-head row">
+              <h2>Lista de Todos os Leads</h2>
+              <div class="card-controls">
+                <select id="leadsTagFilter">
+                  <option value="all">Todas as tags</option>
+                </select>
+                <select id="leadsCampaignFilter">
+                  <option value="all">Todas as campanhas (leads)</option>
+                </select>
+              </div>
+            </div>
+          <p id="leadsListMeta" class="muted-line">-</p>
+          <div class="table-wrap">
+            <table class="perf-table">
+              <thead>
+                <tr>
+                  <th class="leads-sortable-th" data-leads-sort="nome" style="width:44%">Nome <span class="sort-arrow">?</span></th>
+                  <th class="leads-sortable-th" data-leads-sort="temperatura" style="width:18%">Temperatura <span class="sort-arrow">?</span></th>
+                  <th class="leads-sortable-th right" data-leads-sort="score" style="width:14%;text-align:right">Score <span class="sort-arrow">?</span></th>
+                  <th class="leads-sortable-th" data-leads-sort="tag" style="width:24%">Tag <span class="sort-arrow">?</span></th>
+                </tr>
+              </thead>
+              <tbody id="leadsQualifiedTableBody"></tbody>
+            </table>
+          </div>
+          <p id="leadsQualifiedEmpty" class="hidden muted-line">Sem leads no período/filtro selecionado.</p>
+        </article>
+      </section>
+
+      <section class="tab-panel" data-panel="reports">
+        <div class="page-heading"><div><h1>Relatórios</h1><p>Prepare a leitura para a gestão ou confira a prestação mensal de criativos.</p></div></div>
+        <article class="card management-report">
+          <div class="management-report-copy"><h2>Relatório para a gestão</h2><p>Resultados, evolução, campanhas, funil e anúncios em um único documento, com o mesmo estilo visual do BI.</p><p class="muted-line">Usa as contas e o período selecionados no cabeçalho. O HTML inclui gráficos e imagens disponíveis para abrir sem conexão.</p></div>
+          <div class="management-report-actions">
+            <button id="viewExecutiveReportBtn" class="btn-sm primary" type="button">Visualizar HTML</button>
+            <button id="downloadExecutiveReportHtmlBtn" class="btn-sm" type="button">Baixar HTML</button>
+            <button id="exportExecutiveReportPdfBtn" class="btn-sm" type="button">Imprimir / Salvar PDF</button>
+          </div>
+          <p id="reportExportStatus" class="muted-line" role="status" aria-live="polite">Confira a visualização antes de compartilhar. Este documento contém dados das contas selecionadas.</p>
+        </article>
+        <article class="card monthly-creatives" id="monthlyCreativesReport" aria-label="Prestação mensal de criativos"></article>
+        <details class="card macro-main-card report-details">
+          <summary>Detalhamento por anúncio e outras exportações</summary>
+          <div class="card-head row">
+            <h2>Relatório consolidado de anúncios</h2>
+            <div class="card-controls">
+              <button id="exportMacroManagerPdfBtn" class="btn-sm" type="button">Relatório PDF antigo</button>
+              <button id="exportMacroPngBtn" class="btn-sm" type="button">PNG</button>
+              <button id="exportMacroPdfBtn" class="btn-sm" type="button">PDF Tabela</button>
+            </div>
+          </div>
+          <div class="table-wrap macro-table-wrap">
+            <table class="perf-table macro-table">
+              <thead>
+                <tr>
+                  <th style="width:24%">Anúncio</th>
+                  <th style="width:24%">Campanha</th>
+                  <th style="width:16%">Conjunto</th>
+                  <th style="width:8%">Imagem</th>
+                  <th class="macro-sortable-th right" data-macro-sort="gastos" style="width:10%;text-align:right">Gastos <span class="sort-arrow">?</span></th>
+                  <th class="macro-sortable-th right" data-macro-sort="leads_form" style="width:6%;text-align:right">Leads (Form) <span class="sort-arrow">?</span></th>
+                  <th class="macro-sortable-th right" data-macro-sort="conversas_iniciadas" style="width:6%;text-align:right">Conversas <span class="sort-arrow">?</span></th>
+                  <th class="macro-sortable-th right" data-macro-sort="cpl" style="width:6%;text-align:right">Custo por Resultado <span class="sort-arrow">?</span></th>
+                </tr>
+              </thead>
+              <tbody id="macroTableBody"></tbody>
+            </table>
+          </div>
+          <p id="macroEmpty" class="hidden muted-line">Sem dados para os filtros selecionados.</p>
+        </details>
+      </section>
+
+      <section class="tab-panel" data-panel="alerts">
+        <div class="page-heading"><div><h1>Alertas</h1><p>Riscos e oportunidades priorizados para atuação do gestor.</p></div></div>
+        <div id="alertsSummary" class="alerts-summary"></div>
+        <article class="card mt-12"><div class="card-head row"><div><h2>Central de alertas</h2><p class="muted-line">Os sinais usam somente métricas disponíveis no período selecionado.</p></div></div><div id="alertsFullList" class="alerts-full-list"></div></article>
+      </section>
+
+      <section class="tab-panel" data-panel="settings">
+        <div class="page-heading"><div><h1>Configurações</h1><p>Preferências de visualização e informações da fonte de dados.</p></div></div>
+        <article class="card workspace-access"><div><h2>Seu acesso</h2><p class="muted-line">Identificação e perfil da sessão atual.</p></div><div><strong id="settingsUserName">—</strong><span id="settingsUserRole" class="muted-line">—</span></div><a id="manageUsersLink" class="btn-sm hidden" href="admin.html">Gerenciar usuários</a></article>
+        <form id="passwordChangeForm" class="card hidden">
+          <h2>Alterar minha senha</h2>
+          <div class="password-fields"><label>Senha atual<input name="currentPassword" type="password" autocomplete="current-password" required maxlength="1024" /></label><label>Nova senha<input name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="1024" /></label><button class="btn-sm primary" type="submit">Salvar nova senha</button></div>
+          <p class="muted-line">Use pelo menos 12 caracteres. Você entrará novamente após salvar.</p><p id="passwordChangeStatus" role="status"></p>
+        </form>
+        <div class="settings-grid">
+          <article class="card"><div class="settings-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></svg></div><h2>Aparência</h2><p class="muted-line">Alterne entre os temas claro e escuro pelo controle no cabeçalho.</p></article>
+          <article class="card"><div class="settings-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></div><h2>Contas disponíveis</h2><strong id="settingsAccountCount" class="settings-value">-</strong><p class="muted-line">Contas autorizadas e disponíveis nos filtros.</p></article>
+          <article class="card"><div class="settings-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M4 7h16v12H4zM8 3v4m8-4v4M4 11h16"/></svg></div><h2>Período carregado</h2><strong id="settingsDataRange" class="settings-value">-</strong><p class="muted-line">Intervalo atualmente selecionado para todas as análises.</p></article>
+          <article class="card"><div class="settings-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></div><h2>Atualização dos dados</h2><strong id="settingsPipelineStatus" class="settings-value">-</strong><p class="muted-line">Estado informado pelo pipeline Gold.</p></article>
+        </div>
+      </section>
+
+      <section class="tab-panel hidden" data-panel="ia">
+        <article class="card">
+          <div class="card-head row">
+            <h2>Assistente IA (Groq)</h2>
+            <div class="card-controls">
+              <button id="aiClearBtn" class="btn-sm" type="button">Limpar</button>
+            </div>
+          </div>
+          <div id="aiMessages" class="ai-messages"></div>
+          <form id="aiForm" class="ai-form">
+            <input id="aiQuestion" type="text" placeholder="Pergunte algo sobre os dados..." />
+            <button id="aiSendBtn" class="btn-sm" type="submit">Enviar</button>
+          </form>
+          <p id="aiError" class="hidden muted-line"></p>
+        </article>
+      </section>
+
+      <p id="errorBox" class="error hidden"></p>
+      <footer class="workspace-status"><span>Período analisado</span><strong id="overviewPeriodSummary">Carregando…</strong><span class="workspace-status-note">Dados de mídia · sem estimativas de vendas</span></footer>
+    </section>
+  </main>
+
+    <script src="auth.js?v=20260818b"></script>
+    <script src="monthly-creatives.js?v=20261008"></script>
+    <script src="workspace.js?v=20261008"></script>
+    <script src="executive-report.js?v=20261009"></script>
+    <script src="app.js?v=20261022"></script>
+  </body>
+  </html>

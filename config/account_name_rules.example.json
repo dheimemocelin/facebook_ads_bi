@@ -1,0 +1,8 @@
+{
+  "accounts": [],
+  "hidden_ids": [],
+  "blocked_name_patterns": [
+    "read-only"
+  ],
+  "exclusive_ids_by_name": {}
+}

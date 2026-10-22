@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Meta BI — Visão Geral</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./css/tokens.css" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/shell.css" />
+    <link rel="stylesheet" href="./css/components.css" />
+    <link rel="stylesheet" href="./css/overview.css" />
+    <link rel="stylesheet" href="./css/entities.css" />
+    <link rel="stylesheet" href="./css/campaigns.css" />
+    <link rel="stylesheet" href="./css/reports.css" />
+  </head>
+  <body>
+    <main id="app" class="app-shell" aria-live="polite">
+      <div class="loading-state"><span class="loading-dot"></span> Carregando dados reais…</div>
+    </main>
+    <script>
+      window.addEventListener('error', function (event) {
+        var loading = document.querySelector('.loading-state');
+        if (loading && event && event.message) loading.textContent = 'Erro ao carregar o BI: ' + event.message + (event.filename ? ' (' + event.filename.split('/').pop() + ':' + event.lineno + ')' : '');
+      });
+    </script>
+    <script src="../auth.js?v=20260908c"></script>
+    <script type="module" src="./js/main.js?v=20260910a"></script>
+  </body>
+</html>

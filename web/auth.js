@@ -1,12 +1,5 @@
 (function () {
-  const SESSION_KEY = "bi_auth_session_simple_v1";
-  const cfg = window.BI_AUTH || {};
-  try {
-    localStorage.removeItem("bi_auth_session_v2");
-    localStorage.removeItem("bi_auth_session_v3");
-    localStorage.removeItem("bi_auth_users_v2");
-    localStorage.removeItem("bi_auth_users_v3");
-  } catch {}
+  let cachedUser = null;
 
   function getBaseDir() {
     const p = window.location.pathname || "/";
@@ -19,71 +12,77 @@
   }
 
   function indexUrl() {
+    if ((window.location.pathname || "").toLowerCase().endsWith("/web/login.html")) {
+      return "/web/index.html";
+    }
     return `${getBaseDir()}index.html`;
   }
 
-  function getSession() {
-    try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
+  async function api(path, options = {}) {
+    const response = await fetch(path, {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return { ok: false, status: response.status, ...data };
+    return data;
   }
 
-  function saveSession(session) {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  }
-
-  function clearSession() {
-    localStorage.removeItem(SESSION_KEY);
+  async function refreshUser() {
+    const out = await api("/api/auth/me", { method: "GET" });
+    cachedUser = out?.ok ? out.user : null;
+    return cachedUser;
   }
 
   function isAuthenticated() {
-    const s = getSession();
-    return Boolean(s && s.ok === true);
+    return Boolean(cachedUser);
   }
 
   function currentUser() {
-    if (!isAuthenticated()) return null;
-    return {
-      username: cfg.username || "admin",
-      role: "admin",
-      tabs: ["overview", "leads", "custos", "macro"],
-      mustChangePassword: false,
-    };
+    return cachedUser;
   }
 
-  function signIn(username, password) {
-    const u = String(username || "").trim();
-    const p = String(password || "");
-    const ok = u === String(cfg.username || "admin") && p === String(cfg.password || "TroqueAgora_2026!");
-    if (!ok) return { ok: false, error: "invalid_credentials" };
-    saveSession({ ok: true, username: u });
-    return { ok: true, mustChangePassword: false };
+  async function signIn(username, password) {
+    const out = await api("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    });
+    cachedUser = out?.ok ? out.user : null;
+    return out;
   }
 
-  function signOut() {
-    clearSession();
+  async function signOut() {
+    await api("/api/auth/logout", { method: "POST", body: "{}" });
+    cachedUser = null;
   }
 
-  function ensureRouteGuard() {
+  async function ensureRouteGuard() {
     const path = (window.location.pathname || "").toLowerCase();
     const onLogin = path.endsWith("/login.html") || path.endsWith("login.html");
-    const auth = isAuthenticated();
+    const user = await refreshUser();
 
     if (onLogin) {
-      if (auth) window.location.replace(indexUrl());
+      if (user) {
+        const requested = new URLSearchParams(window.location.search).get("next");
+        const next = requested && requested.startsWith("/web/") ? requested : indexUrl();
+        window.location.replace(next);
+      }
       return;
     }
 
-    if (!auth) {
+    if (!user) {
       const next = `${window.location.pathname}${window.location.search || ""}`;
       window.location.replace(`${loginUrl()}?next=${encodeURIComponent(next)}`);
     }
   }
 
   window.BIAuth = {
+    ready: refreshUser(),
     isAuthenticated,
     currentUser,
     signIn,
@@ -91,6 +90,14 @@
     ensureRouteGuard,
     indexUrl,
     loginUrl,
+    allowedTabs: ["overview", "campaigns", "adsets", "ads", "audiences", "conversions", "reports", "alerts", "settings"],
+    getUsers: () => api("/api/admin/users"),
+    manageUser: (payload) => api("/api/admin/users", { method: "POST", body: JSON.stringify(payload) }),
+    changePassword: (currentPassword, password) => api("/api/auth/password", { method: "POST", body: JSON.stringify({ currentPassword, password }) }),
+    listUsers: () => (cachedUser ? [cachedUser] : []),
+    addUser: () => ({ ok: false, error: "server_managed_auth" }),
+    resetUserPassword: () => ({ ok: false, error: "server_managed_auth" }),
+    updateUserTabs: () => ({ ok: false, error: "server_managed_auth" }),
   };
 
   ensureRouteGuard();

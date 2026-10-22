@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import requests
 
 from src.utils.common import (
     actions_to_json,
@@ -16,6 +17,7 @@ from src.utils.common import (
     now_tag,
     parse_int,
     parse_num,
+    raise_if_meta_token_invalid,
     require_env,
     write_parquet,
 )
@@ -54,7 +56,7 @@ def _fetch_ad_images_enabled() -> bool:
 def _creative_image_url(creative: dict[str, Any]) -> str:
     if not creative:
         return ""
-    direct = creative.get("thumbnail_url") or creative.get("image_url")
+    direct = creative.get("image_url") or creative.get("thumbnail_url")
     if direct:
         return str(direct)
 
@@ -118,7 +120,15 @@ def main() -> None:
             "fields": FIELDS,
             "limit": 200,
         }
-        rows = fetch_all(url, params)
+        try:
+            rows = fetch_all(url, params)
+        except requests.HTTPError as err:
+            raise_if_meta_token_invalid(err)
+            status = getattr(getattr(err, "response", None), "status_code", None)
+            if status in {400, 401, 403, 500, 502, 503, 504}:
+                print(f"Skipping account {acc} due to Meta API error {status}.")
+                continue
+            raise
         for r in rows:
             all_rows.append(
                 {

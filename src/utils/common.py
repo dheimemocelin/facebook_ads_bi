@@ -15,8 +15,12 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 ENV_PATH = ROOT_DIR / "config" / ".env"
 
 
+class MetaTokenInvalidError(RuntimeError):
+    """Raised when Meta says the configured access token is no longer valid."""
+
+
 def load_env() -> None:
-    load_dotenv(ENV_PATH)
+    load_dotenv(ENV_PATH, encoding="utf-8-sig")
 
 
 def now_tag() -> str:
@@ -84,6 +88,62 @@ def fetch_all(url: str, params: dict[str, Any], sleep_sec: float = 0.2) -> list[
         time.sleep(sleep_sec)
 
     return items
+
+
+def meta_http_error_detail(err: requests.HTTPError) -> str:
+    response = getattr(err, "response", None)
+    if response is None:
+        return ""
+    try:
+        payload = response.json()
+    except Exception:
+        payload = {}
+    error_obj = payload.get("error") if isinstance(payload, dict) else {}
+    if isinstance(error_obj, dict):
+        message = str(error_obj.get("message") or "").strip()
+        code = error_obj.get("code")
+        subcode = error_obj.get("error_subcode")
+        parts = [
+            p
+            for p in [
+                f"code={code}" if code is not None else "",
+                f"subcode={subcode}" if subcode is not None else "",
+                message,
+            ]
+            if p
+        ]
+        return " | ".join(parts)
+    return ""
+
+
+def is_meta_token_invalid(err: requests.HTTPError) -> bool:
+    response = getattr(err, "response", None)
+    if response is None:
+        return False
+    try:
+        payload = response.json()
+    except Exception:
+        payload = {}
+    error_obj = payload.get("error") if isinstance(payload, dict) else {}
+    if not isinstance(error_obj, dict):
+        return False
+
+    code = error_obj.get("code")
+    subcode = error_obj.get("error_subcode")
+    message = str(error_obj.get("message") or "").lower()
+    return code == 190 or subcode in {460, 463, 467} or "access token" in message
+
+
+def raise_if_meta_token_invalid(err: requests.HTTPError) -> None:
+    if not is_meta_token_invalid(err):
+        return
+    detail = meta_http_error_detail(err)
+    suffix = f" Meta detail: {detail}" if detail else ""
+    raise MetaTokenInvalidError(
+        "Meta access token is invalid or expired. Update META_ACCESS_TOKEN in config/.env "
+        "and rerun the backfill to load the missing dates."
+        + suffix
+    ) from None
 
 
 def require_env(keys: Iterable[str]) -> dict[str, str]:

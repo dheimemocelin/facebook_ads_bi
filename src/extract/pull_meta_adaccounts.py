@@ -4,8 +4,9 @@ import os
 from pathlib import Path
 
 import pandas as pd
+import requests
 
-from src.utils.common import bronze_dir, fetch_all, load_env, now_tag, require_env, write_parquet
+from src.utils.common import bronze_dir, fetch_all, load_env, now_tag, raise_if_meta_token_invalid, require_env, write_parquet
 
 
 def main() -> None:
@@ -22,7 +23,11 @@ def main() -> None:
         "limit": 200,
     }
 
-    rows = fetch_all(url, params)
+    try:
+        rows = fetch_all(url, params)
+    except requests.HTTPError as err:
+        raise_if_meta_token_invalid(err)
+        raise
     df = pd.DataFrame(rows)
 
     if df.empty:

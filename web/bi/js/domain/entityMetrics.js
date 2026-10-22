@@ -1,0 +1,10 @@
+const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
+const actions = (raw) => { try { const parsed = typeof raw === "string" ? JSON.parse(raw) : raw; return Array.isArray(parsed) ? parsed : []; } catch { return []; } };
+const actionValue = (raw, type) => actions(raw).filter((item) => item.action_type === type).reduce((sum, item) => sum + number(item.value), 0);
+const enrich = (row) => ({ ...row, date: row.date_start || row.date, spend: number(row.spend), impressions: number(row.impressions), reach: number(row.reach), clicks: number(row.clicks) || actionValue(row.actions, "link_click"), results: actionValue(row.actions, "onsite_conversion.lead_grouped") + (actionValue(row.actions, "onsite_conversion.total_messaging_connection") || actionValue(row.actions, "onsite_conversion.messaging_conversation_started_7d")) });
+export function normalizeEntityRows(rows = []) { return rows.map(enrich); }
+export function groupEntityRows(rows, key, fallback = "Sem identificação") {
+  const groups = new Map(); rows.forEach((row) => { const id = String(row[key] || fallback); const item = groups.get(id) || { id, name: id, spend: 0, impressions: 0, reach: 0, clicks: 0, results: 0 }; item.spend += row.spend; item.impressions += row.impressions; item.reach += row.reach; item.clicks += row.clicks; item.results += row.results; groups.set(id, item); });
+  return [...groups.values()].map((row) => ({ ...row, cpl: row.results ? row.spend / row.results : 0, ctr: row.impressions ? row.clicks / row.impressions : 0, cpc: row.clicks ? row.spend / row.clicks : 0, frequency: row.reach ? row.impressions / row.reach : 0 })).sort((a, b) => b.spend - a.spend);
+}
+export function groupLeadRows(rows = [], key, fallback = "Sem classificação") { const groups = new Map(); rows.forEach((row) => { const name = String(row[key] || fallback); const item = groups.get(name) || { id: name, name, leads: 0 }; item.leads += 1; groups.set(name, item); }); return [...groups.values()].sort((a, b) => b.leads - a.leads); }

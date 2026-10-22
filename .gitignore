@@ -11,6 +11,10 @@ venv/
 
 # Env and secrets
 config/.env
+config/account_name_rules.json
+config/bi_users.json
+frontend/node_modules/
+web/dashboard/
 .env
 
 # OS/editor
@@ -28,3 +32,12 @@ warehouse/
 *.log
 *.tmp
 *.bak
+
+# Private runtime and local publication artifacts
+public-release/
+logs/
+.agents/
+.codex/
+.impeccable/
+.env.*
+!.env.example

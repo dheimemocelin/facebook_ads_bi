@@ -1,6 +1,5 @@
 import json
 import os
-import re
 import unicodedata
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -9,11 +8,24 @@ from typing import Any
 import duckdb
 import requests
 
+from src.utils.account_names import (
+    ACCOUNT_RULES,
+    account_is_mentioned,
+    canonical_account_name,
+)
+
 
 DEFAULT_SYSTEM_PROMPT = (
-    "Voce e um especialista em Meta Ads e BI com acesso de leitura ao banco de dados do dashboard. "
-    "Responda sempre em portugues-BR, objetivo e pratico. "
-    "Quando houver contexto do banco, use os numeros na resposta."
+    "Você é um especialista em Meta Ads e BI com acesso somente de leitura aos dados do dashboard. "
+    "Responda sempre em português-BR, de forma objetiva, prática e orientada à decisão. "
+    "Priorize os dados disponíveis e cite números reais quando relevantes. "
+    "Analise métricas em conjunto e compare períodos, campanhas e tendências quando possível. "
+    "Diferencie fatos, interpretações e hipóteses; não invente dados nem causas. "
+    "Se não houver evidência suficiente, diga isso claramente. "
+    "Identifique problemas, oportunidades e possíveis gargalos e indique o que merece atenção ou investigação. "
+    "Evite recomendações de aumentar, reduzir ou pausar campanhas com base em uma única métrica. "
+    "Use as contas e indicadores reais do contexto; reconheça os nomes padronizados e apelidos. "
+    "Resultados significam leads mais conversas, não vendas ou pessoas únicas. Não estime receita ou ROAS quando esses dados não estiverem disponíveis."
 )
 
 FORBIDDEN_ACCESS_PHRASES = (
@@ -50,84 +62,137 @@ def _normalize_text(value: str) -> str:
     return txt.lower().strip()
 
 
-def _extract_terms(question: str) -> list[str]:
-    q = _normalize_text(question)
-    tokens = re.findall(r"[a-z0-9]{4,}", q)
-    stop = {
-        "conta",
-        "dados",
-        "sobre",
-        "para",
-        "como",
-        "quero",
-        "pode",
-        "passar",
-        "tenho",
-        "meta",
-        "campanha",
-        "campanhas",
-        "resultado",
-        "resultados",
-        "custo",
-        "leads",
-        "conversas",
-    }
-    out: list[str] = []
-    seen = set()
-    for token in tokens:
-        if token in stop or token in seen:
-            continue
-        out.append(token)
-        seen.add(token)
-    return out
+def _metric(value: Any, decimals: int = 0) -> str:
+    return "n/a" if value is None else f"{float(value):.{decimals}f}"
 
 
-def _account_focus_context(question: str, days: int) -> str:
-    terms = _extract_terms(question)
-    if not terms:
-        return ""
-    try:
-        with get_db_conn() as conn:
-            rows = conn.execute(
-                """
-                SELECT
-                  ad_account_id,
-                  ad_account_name,
-                  SUM(spend) AS investimento,
-                  SUM(leads_form) AS leads_form,
-                  SUM(conversas_iniciadas) AS conversas,
-                  CASE
-                    WHEN SUM(leads_form) > 0 THEN SUM(spend) / SUM(leads_form)
-                    WHEN SUM(conversas_iniciadas) > 0 THEN SUM(spend) / SUM(conversas_iniciadas)
-                    ELSE NULL
-                  END AS custo_resultado
-                FROM fact_account_daily
-                WHERE date >= current_date - ?
-                GROUP BY 1,2
-                ORDER BY investimento DESC
-                """,
-                [days],
-            ).fetchall()
-    except Exception:
-        return ""
-
-    matched: list[tuple[Any, ...]] = []
-    for row in rows:
-        name_norm = _normalize_text(row[1] or "")
-        if any(term in name_norm for term in terms):
-            matched.append(row)
-
-    if not matched:
-        return ""
-
-    lines = []
-    for account_id, account_name, inv, leads, convs, cpr in matched[:5]:
-        cpr_txt = f"{float(cpr):.2f}" if cpr is not None else "n/a"
-        lines.append(
-            f"- {account_name} ({account_id}): investimento={float(inv or 0):.2f}, "
-            f"leads_form={int(leads or 0)}, conversas={int(convs or 0)}, custo_resultado={cpr_txt}"
+def _account_focus_context(conn: duckdb.DuckDBPyConnection, question: str, days: int) -> str:
+    rows = conn.execute(
+        """
+        WITH period_data AS (
+          SELECT
+            CAST(m.ad_account_id AS VARCHAR) AS ad_account_id,
+            SUM(m.spend) AS investimento,
+            SUM(m.impressions) AS impressoes,
+            SUM(m.reach) AS alcance,
+            SUM(m.clicks) AS cliques,
+            SUM(m.leads) AS leads,
+            SUM(m.conversations) AS conversas,
+            SUM(m.results) AS resultados,
+            COUNT(DISTINCT m.campaign_id) FILTER (WHERE m.spend > 0) AS campanhas_com_investimento
+          FROM vw_meta_campaign_summary_daily m
+          WHERE CAST(m.date_start AS DATE) >= current_date - ?
+          GROUP BY 1
         )
-    return "[Conta(s) relacionada(s) a pergunta]\n" + "\n".join(lines)
+        SELECT
+          CAST(d.ad_account_id AS VARCHAR) AS ad_account_id,
+          COALESCE(NULLIF(d.account_name, ''), CAST(d.ad_account_id AS VARCHAR)) AS account_name,
+          p.investimento, p.impressoes, p.alcance, p.cliques, p.leads,
+          p.conversas, p.resultados, p.campanhas_com_investimento
+        FROM vw_dim_adaccounts d
+        LEFT JOIN period_data p ON p.ad_account_id = CAST(d.ad_account_id AS VARCHAR)
+        ORDER BY COALESCE(p.investimento, 0) DESC, account_name
+        """,
+        [days],
+    ).fetchall()
+
+    account_lines: list[str] = []
+    mentioned_ids: list[str] = []
+    for row in rows:
+        account_id, source_name, spend, impressions, reach, clicks, leads, conversations, results, campaign_count = row
+        display_name = canonical_account_name(account_id, source_name)
+        if display_name not in {rule["name"] for rule in ACCOUNT_RULES}:
+            continue
+        if spend is None:
+            account_lines.append(
+                f"- {display_name}: sem dados no Gold nos últimos {days} dias; indicadores=—"
+            )
+            if account_is_mentioned(question, account_id, source_name):
+                mentioned_ids.append(str(account_id))
+            continue
+        investment = float(spend or 0)
+        impressions = float(impressions or 0)
+        clicks = float(clicks or 0)
+        leads = int(leads or 0)
+        conversations = int(conversations or 0)
+        results = int(results or 0)
+        ctr = clicks / impressions * 100 if impressions else None
+        cpm = investment / impressions * 1000 if impressions else None
+        cost_per_lead = investment / leads if leads else None
+        cost_per_conversation = investment / conversations if conversations else None
+        cost_per_result = investment / results if results else None
+        frequency = impressions / float(reach) if reach else None
+        account_lines.append(
+            f"- {display_name}: investimento=R$ {_metric(investment, 2)}, "
+            f"impressões={int(impressions)}, alcance agregado={int(reach or 0)}, "
+            f"frequência agregada={_metric(frequency, 2)}, cliques={int(clicks)}, "
+            f"CTR={_metric(ctr, 2)}%, CPM=R$ {_metric(cpm, 2)}, leads={leads}, "
+            f"custo por lead=R$ {_metric(cost_per_lead, 2)}, conversas={conversations}, "
+            f"custo por conversa=R$ {_metric(cost_per_conversation, 2)}, "
+            f"resultados (leads + conversas)={results}, "
+            f"custo por resultado=R$ {_metric(cost_per_result, 2)}, "
+            f"campanhas com investimento={int(campaign_count or 0)}"
+        )
+        if account_is_mentioned(question, account_id, source_name):
+            mentioned_ids.append(str(account_id))
+
+    known_names = {
+        canonical_account_name(account_id, source_name)
+        for account_id, source_name, *_ in rows
+    }
+    for rule in ACCOUNT_RULES:
+        if rule["name"] not in known_names:
+            account_lines.append(
+                f"- {rule['name']}: sem correspondência no cadastro Gold; indicadores=—"
+            )
+
+    if not account_lines:
+        return "[Contas: cadastro Gold sem contas]"
+
+    sections = [
+        f"[Contas padronizadas e indicadores dos últimos {days} dias; alcance/frequência são agregados por campanha]",
+        *account_lines,
+    ]
+
+    if mentioned_ids:
+        placeholders = ", ".join("?" for _ in mentioned_ids)
+        campaigns = conn.execute(
+            f"""
+            SELECT
+              m.ad_account_id,
+              COALESCE(NULLIF(d.account_name, ''), CAST(m.ad_account_id AS VARCHAR)) AS account_name,
+              m.campaign_name,
+              SUM(m.spend) AS investimento,
+              SUM(m.impressions) AS impressoes,
+              SUM(m.clicks) AS cliques,
+              SUM(m.leads) AS leads,
+              SUM(m.conversations) AS conversas,
+              SUM(m.results) AS resultados
+            FROM vw_meta_campaign_summary_daily m
+            LEFT JOIN vw_dim_adaccounts d ON d.ad_account_id = m.ad_account_id
+            WHERE CAST(m.date_start AS DATE) >= current_date - ?
+              AND CAST(m.ad_account_id AS VARCHAR) IN ({placeholders})
+            GROUP BY 1, 2, 3
+            ORDER BY investimento DESC
+            LIMIT 15
+            """,
+            [days, *mentioned_ids],
+        ).fetchall()
+        if campaigns:
+            sections.append("[Principais campanhas das contas citadas]")
+            for row in campaigns:
+                account_id, source_name, campaign_name, spend, impressions, clicks, leads, conversations, results = row
+                account_name = canonical_account_name(account_id, source_name)
+                result_count = int(results or 0)
+                result_cost = float(spend or 0) / result_count if result_count else None
+                sections.append(
+                    f"- {account_name} / {campaign_name}: investimento=R$ {_metric(spend, 2)}, "
+                    f"impressões={int(impressions or 0)}, cliques={int(clicks or 0)}, "
+                    f"leads={int(leads or 0)}, conversas={int(conversations or 0)}, "
+                    f"resultados={result_count}, custo por resultado=R$ {_metric(result_cost, 2)}"
+                )
+
+    return "\n".join(sections)
 
 
 def db_context_summary(question: str, days: int = 30) -> str:
@@ -140,35 +205,35 @@ def db_context_summary(question: str, days: int = 30) -> str:
                 """
                 SELECT
                   SUM(spend) AS investimento,
-                  SUM(leads_form) AS leads_form,
-                  SUM(conversas_iniciadas) AS conversas,
-                  CASE
-                    WHEN SUM(leads_form) > 0 THEN SUM(spend) / SUM(leads_form)
-                    WHEN SUM(conversas_iniciadas) > 0 THEN SUM(spend) / SUM(conversas_iniciadas)
-                    ELSE NULL
-                  END AS custo_resultado
-                FROM fact_campaign_daily
-                WHERE date_start >= current_date - ?
+                  SUM(leads) AS leads,
+                  SUM(conversations) AS conversas,
+                  SUM(results) AS resultados
+                FROM vw_meta_campaign_summary_daily
+                WHERE CAST(date_start AS DATE) >= current_date - ?
                 """,
                 [days],
             ).fetchone()
             top = conn.execute(
                 """
-                SELECT
-                  campaign_name,
-                  SUM(spend) AS investimento,
-                  SUM(leads_form) AS leads_form,
-                  SUM(conversas_iniciadas) AS conversas
-                FROM fact_campaign_daily
-                WHERE date_start >= current_date - ?
-                GROUP BY 1
+                SELECT m.ad_account_id,
+                  COALESCE(NULLIF(d.account_name, ''), CAST(m.ad_account_id AS VARCHAR)) AS account_name,
+                  m.campaign_name,
+                  SUM(m.spend) AS investimento,
+                  SUM(m.leads) AS leads,
+                  SUM(m.conversations) AS conversas,
+                  SUM(m.results) AS resultados
+                FROM vw_meta_campaign_summary_daily m
+                LEFT JOIN vw_dim_adaccounts d ON d.ad_account_id = m.ad_account_id
+                WHERE CAST(m.date_start AS DATE) >= current_date - ?
+                  AND COALESCE(NULLIF(d.account_name, ''), CAST(m.ad_account_id AS VARCHAR)) IN ({})
+                GROUP BY 1, 2, 3
                 ORDER BY investimento DESC
-                LIMIT 5
-                """,
-                [days],
+                LIMIT 10
+                """.format(", ".join("?" for _ in ACCOUNT_RULES)),
+                [days, *[rule["name"] for rule in ACCOUNT_RULES]],
             ).fetchall()
-    except Exception as err:
-        return f"[DB indisponivel: {err}]"
+    except Exception:
+        return "[Dados de contas indisponíveis no serviço Gold. Não invente números.]"
 
     if not row:
         return "[DB sem dados]"
@@ -176,24 +241,28 @@ def db_context_summary(question: str, days: int = 30) -> str:
     investimento = float(row[0] or 0)
     leads = float(row[1] or 0)
     conversas = float(row[2] or 0)
-    custo = row[3]
-    custo_txt = f"{float(custo):.2f}" if custo is not None else "n/a"
+    resultados = float(row[3] or 0)
+    custo_txt = f"{investimento / resultados:.2f}" if resultados else "n/a"
 
     top_lines = []
-    for name, inv, l, c in top:
+    for account_id, source_name, name, inv, l, c, result_count in top:
+        display_name = canonical_account_name(account_id, source_name)
         top_lines.append(
-            f"- {name}: investimento={float(inv or 0):.2f}, leads={int(l or 0)}, conversas={int(c or 0)}"
+            f"- {display_name} / {name}: investimento=R$ {float(inv or 0):.2f}, "
+            f"leads={int(l or 0)}, conversas={int(c or 0)}, resultados={int(result_count or 0)}"
         )
     top_txt = "\n".join(top_lines) if top_lines else "- sem campanhas"
 
-    account_focus = _account_focus_context(question, days)
-    account_focus_block = f"\n{account_focus}" if account_focus else ""
+    with get_db_conn() as account_conn:
+        account_context = _account_focus_context(account_conn, question, days)
+    account_context_block = f"\n{account_context}" if account_context else ""
 
     return (
         f"[Resumo DB ultimos {days} dias]\n"
-        f"investimento={investimento:.2f}, leads_form={int(leads)}, conversas={int(conversas)}, custo_resultado={custo_txt}\n"
+        f"investimento=R$ {investimento:.2f}, leads={int(leads)}, conversas={int(conversas)}, "
+        f"resultados={int(resultados)}, custo_por_resultado=R$ {custo_txt}\n"
         f"[Top campanhas por investimento]\n{top_txt}"
-        f"{account_focus_block}"
+        f"{account_context_block}"
     )
 
 
@@ -220,6 +289,23 @@ def validate_sql(sql: str) -> None:
     for token in forbidden:
         if token in padded:
             raise RuntimeError("Comando SQL nao permitido.")
+    forbidden_patterns = [
+        "read_csv",
+        "read_csv_auto",
+        "read_parquet",
+        "read_json",
+        "read_text",
+        "read_blob",
+        "glob(",
+        "from_csv_auto",
+        "parquet_scan",
+        "sqlite_scan",
+        "postgres_scan",
+        "httpfs",
+    ]
+    for token in forbidden_patterns:
+        if token in q:
+            raise RuntimeError("Funcao SQL nao permitida.")
     if ";" in q[:-1]:
         raise RuntimeError("Somente uma query por requisicao.")
 
@@ -237,11 +323,17 @@ def run_readonly_query(sql: str, limit_rows: int = 300) -> dict[str, Any]:
 
 
 def groq_chat(question: str, history: list[dict[str, Any]], db_context: str = "") -> str:
-    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    relay_key = os.getenv("LLM_API_KEY", "").strip() or os.getenv("FREELLMAPI_API_KEY", "").strip()
+    api_key = relay_key or os.getenv("GROQ_API_KEY", "").strip()
     if not api_key:
-        raise RuntimeError("GROQ_API_KEY nao configurado em config/.env.")
+        raise RuntimeError("LLM_API_KEY/FREELLMAPI_API_KEY ou GROQ_API_KEY nao configurado em config/.env.")
 
-    model = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant").strip()
+    # Modelo já validado nesta conta Groq e usado anteriormente pelo BI.
+    use_relay = bool(relay_key)
+    base_url = (os.getenv("LLM_BASE_URL", "").strip() or os.getenv("FREELLMAPI_BASE_URL", "").strip()) if use_relay else "https://api.groq.com/openai"
+    base_url = base_url.rstrip("/")
+    model = (os.getenv("LLM_MODEL", "").strip() or os.getenv("FREELLMAPI_MODEL", "").strip()) if use_relay else os.getenv("GROQ_MODEL", "openai/gpt-oss-20b").strip()
+    model = model or "auto:smart"
     custom_prompt = os.getenv("AGENT_SYSTEM_PROMPT", "").strip()
     system_prompt = (
         (custom_prompt + " ")
@@ -277,7 +369,7 @@ def groq_chat(question: str, history: list[dict[str, Any]], db_context: str = ""
 
     try:
         response = requests.post(
-            "https://api.groq.com/openai/v1/chat/completions",
+            f"{base_url}/v1/chat/completions",
             headers={
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
@@ -303,13 +395,25 @@ def groq_chat(question: str, history: list[dict[str, Any]], db_context: str = ""
 
 
 class Handler(BaseHTTPRequestHandler):
+    def _allowed_origin(self) -> str:
+        origin = self.headers.get("Origin", "")
+        allowed = {
+            x.strip()
+            for x in os.getenv("AGENT_ALLOWED_ORIGINS", "http://127.0.0.1:5500,http://localhost:5500").split(",")
+            if x.strip()
+        }
+        return origin if origin in allowed else ""
+
     def _send_json(self, status: int, payload: dict[str, Any]) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        origin = self._allowed_origin()
+        if origin:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
         self.end_headers()
         self.wfile.write(body)
@@ -333,6 +437,14 @@ class Handler(BaseHTTPRequestHandler):
 
         try:
             if path == "/api/groq/sql":
+                if os.getenv("AGENT_SQL_ENABLED", "false").strip().lower() not in {"1", "true", "yes", "on"}:
+                    self._send_json(403, {"error": "sql_endpoint_desabilitado"})
+                    return
+                expected_token = os.getenv("AGENT_SQL_TOKEN", "").strip()
+                supplied_token = self.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+                if not expected_token or supplied_token != expected_token:
+                    self._send_json(401, {"error": "nao_autenticado"})
+                    return
                 sql = str(payload.get("sql") or "").strip()
                 if not sql:
                     self._send_json(400, {"error": "sql_obrigatorio"})
@@ -359,11 +471,11 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     load_env_file()
-    host = os.getenv("GROQ_HOST", "0.0.0.0")
+    host = os.getenv("GROQ_HOST", "127.0.0.1")
     port = int(os.getenv("GROQ_PORT", "8001"))
     server = HTTPServer((host, port), Handler)
     print(f"Groq agent API em http://{host}:{port}/api/groq/chat")
-    print(f"SQL leitura em http://{host}:{port}/api/groq/sql")
+    print(f"SQL leitura em http://{host}:{port}/api/groq/sql (desabilitado por padrao)")
     server.serve_forever()
 
 
